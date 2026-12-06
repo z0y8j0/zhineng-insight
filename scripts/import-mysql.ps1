@@ -31,12 +31,15 @@ if (-not (Test-NetConnection -ComputerName 127.0.0.1 -Port 3306 -InformationLeve
 }
 
 $env:MYSQL_PWD = $RootPassword
+$previousOutputEncoding = $OutputEncoding
+$OutputEncoding = [Text.UTF8Encoding]::new($false)
 try {
-    Get-Content -LiteralPath (Join-Path $mysqlDir '01-schema.sql') -Raw | & (Join-Path $MySqlBin 'mysql.exe') -uroot --protocol=tcp --default-character-set=utf8mb4
+    Get-Content -LiteralPath (Join-Path $mysqlDir '01-schema.sql') -Raw -Encoding UTF8 | & (Join-Path $MySqlBin 'mysql.exe') -uroot --protocol=tcp --default-character-set=utf8mb4
     if ($LASTEXITCODE -ne 0) { throw "导入 MySQL 结构失败，退出码 $LASTEXITCODE" }
-    Get-Content -LiteralPath (Join-Path $mysqlDir '02-shared-data.sql') -Raw | & (Join-Path $MySqlBin 'mysql.exe') -uroot --protocol=tcp --default-character-set=utf8mb4
+    Get-Content -LiteralPath (Join-Path $mysqlDir '02-shared-data.sql') -Raw -Encoding UTF8 | & (Join-Path $MySqlBin 'mysql.exe') -uroot --protocol=tcp --default-character-set=utf8mb4
     if ($LASTEXITCODE -ne 0) { throw "导入 MySQL 共享数据失败，退出码 $LASTEXITCODE" }
 } finally {
+    $OutputEncoding = $previousOutputEncoding
     Remove-Item Env:MYSQL_PWD -ErrorAction SilentlyContinue
 }
 Write-Host 'MySQL 结构和共享数据导入完成。'
