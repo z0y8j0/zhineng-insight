@@ -1,0 +1,82 @@
+职能洞察本地部署使用说明
+更新时间：2026-08-08
+
+一、包内目录
+
+frontend\                 Vue 前端源码（固定端口 5175）
+backend\                  FastAPI 后端源码（固定端口 8010）
+database\mysql\           MySQL 结构和脱敏共享数据
+database\neo4j\           当前知识图谱 neo4j.dump
+scripts\                  配置、恢复、启动、检查、停止脚本
+docs\                     API、模块替换、数据边界说明
+
+二、接收方电脑必须安装
+
+1. Windows 10/11 PowerShell 5.1 或 PowerShell 7
+2. Python 3.12（安装时勾选 Add Python to PATH）
+3. Node.js 20 或更高版本
+4. pnpm 9 或更高版本。若未安装，可执行：corepack enable
+5. MySQL 8.x，并确认本机 3306 端口可用
+6. Neo4j Desktop 2026.05 或更高版本，图谱数据库支持 Neo4j 5.14+ 存储格式
+
+Ollama/外部智能体不属于本包。后端默认使用规则型智能助理，后续只需在 .env.local 预留项中接入自己的智能体。
+
+三、首次部署（只需一次）
+
+1. 解压本目录到不含特殊权限的路径，例如 D:\career-insight。
+2. 打开 PowerShell，进入包根目录：
+   cd D:\career-insight
+3. 执行首次配置：
+   .\scripts\setup-local.ps1
+4. 脚本会创建 backend\.venv，安装 Python 依赖，安装前端依赖，创建/导入 career_insight MySQL 数据库，并生成 backend\.env.local。
+5. 脚本会询问 Neo4j 密码、MySQL 应用密码、个人端密码和管理端密码。MySQL root 密码只用于导入，不会写入配置文件。
+6. 打开 Neo4j Desktop，创建或选择一个本地 DBMS。先停止数据库，再执行：
+   .\scripts\restore-neo4j.ps1 -Neo4jHome "E:\Neo4jDesktopData\Application\Data\dbmss\你的DBMS目录" -ReplaceExisting
+   Neo4jHome 必须是包含 bin\neo4j-admin.bat 的数据库目录，不是 Neo4j Desktop 程序目录。
+7. 回到 Neo4j Desktop 启动该数据库。确认 7474 和 7687 正在监听。
+
+四、日常快速启动
+
+1. 启动 MySQL 服务（服务名通常为 MySQL）：
+   Start-Service MySQL
+2. 在 Neo4j Desktop 中启动图谱数据库。
+3. 在包根目录执行：
+   .\scripts\start-local.ps1
+4. 检查全部端口和健康状态：
+   .\scripts\check-local.ps1
+5. 打开个人端：http://127.0.0.1:5175/
+6. API 文档：http://127.0.0.1:8010/docs
+7. 后端健康：http://127.0.0.1:8010/health
+
+固定端口：
+前端 5175；后端 8010；MySQL 3306；Neo4j HTTP 7474；Neo4j Bolt 7687。
+若端口被其它程序占用，请先关闭占用程序，不要改端口；前端脚本使用 --strictPort。
+
+五、登录账号
+
+账号由 backend\.env.local 中的 PERSONAL_USERNAME、PERSONAL_PASSWORD、ADMIN_USERNAME、ADMIN_PASSWORD 决定。
+首次启动后端会自动创建这两个账号。不要把 backend\.env.local 分享给别人。
+学生、求职者和企业 HR 也可以在登录页选择“注册账号”创建普通个人账号；注册后自动登录。企业 HR 当前是普通账号的企业洞察工作视角，不具有数据治理权限。
+如果只运行前端、尚未安装 MySQL 或 Neo4j，可选择学生/求职者或企业 HR 后点击“无需账号，直接体验预览”。产品预览不需要正式账号。
+管理员账号不开放自助注册，只能使用首次配置时设置的 ADMIN_USERNAME 和 ADMIN_PASSWORD。
+
+六、停止服务
+
+1. 停止本项目的前端和后端：
+   .\scripts\stop-local.ps1
+2. MySQL 和 Neo4j 不由该脚本关闭，分别在 Windows 服务和 Neo4j Desktop 中管理。
+
+七、常见问题
+
+1. 8010 无法启动：检查 backend\.env.local、MySQL 3306、Neo4j 7474/7687，以及应用数据\logs\backend.err.log。
+2. 页面打开但无岗位：Neo4j 没有启动或密码与 backend\.env.local 不一致。
+3. MySQL 导入失败：确认 root 密码、MySQL 8.x 和 3306 端口；可重新执行 scripts\import-mysql.ps1。
+4. Neo4j 恢复失败：确认 Neo4j 数据库已停止，Neo4jHome 指向包含 bin\neo4j-admin.bat 的目录，并使用 Neo4j 5.14+。
+5. 简历扫描 PDF 解析：基础依赖支持数字 PDF；需要 OCR 时在首次配置后执行：
+   backend\.venv\Scripts\python.exe -m pip install -r backend\requirements-ocr.txt
+
+八、安全与分享边界
+
+包内 Neo4j dump 是项目图谱数据；MySQL 只包含结构、数据集登记、评测和岗位复核共享数据。
+本机上传简历、匹配报告、学习路径、智能助理会话、任务日志和密码哈希均未导出。
+如需分享新增业务数据，请先脱敏，再使用对应导入脚本，不要复制 backend\.env.local。

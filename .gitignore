@@ -1,0 +1,26 @@
+backend/.env.local
+backend/.venv/
+frontend/.env.local
+frontend/node_modules/
+frontend/dist/
+应用数据/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+*.log
+
+# Local credentials and private configuration; keep distributable examples.
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+
+# Generated files and local publishing tools.
+*.tsbuildinfo
+.publish-tools/
+.gh-release.json
+
+# Database snapshots stay on the local machine.
+*.dump
