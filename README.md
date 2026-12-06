@@ -1,61 +1,98 @@
-# 职能洞察
+# 职能洞察 · Career Insight
 
-基于 Vue 3、FastAPI、Neo4j 和 MySQL 的岗位与能力分析项目，提供岗位检索、知识图谱、趋势分析、能力匹配、人才评估与数据治理等功能。
+连接岗位、技能与个人能力的职业分析平台。使用 Vue 3 + FastAPI 构建界面和业务接口，以 Neo4j 表达岗位能力关系，MySQL 保存账号、数据版本与评估报告。
 
-## 项目结构
+![职业洞察首页](docs/screenshots/dashboard.png)
 
-| 目录 | 内容 |
+| 岗位检索与薪资分布 | 趋势与情景分析 |
 | --- | --- |
-| `frontend/` | Vue 3 + TypeScript + Vite 前端，使用 Element Plus、Pinia 和 ECharts |
-| `backend/app/` | FastAPI 接口、认证、数据库访问及业务服务 |
-| `backend/alembic/` | MySQL 数据库迁移 |
-| `backend/tests/` | 后端测试 |
-| `database/mysql/` | MySQL 表结构与原部署包中的脱敏共享数据 |
-| `database/neo4j/` | Neo4j 数据恢复说明 |
-| `scripts/` | Windows 本地配置、数据库导入、启动、检查及停止脚本 |
-| `docs/` | 部署方法、API 清单、功能说明及数据边界 |
+| ![岗位库](docs/screenshots/jobs.png) | ![趋势预测](docs/screenshots/forecast.png) |
 
-## 运行环境
+截图为实际运行的前端预览模式，使用仓库中的示例数据；完整业务模式连接自己的数据库。
 
-- Windows / PowerShell
-- Python 3.12
-- Node.js 20+ 与 pnpm
-- MySQL 8
-- Neo4j Desktop 2026.05+；数据库版本兼容要求见 [恢复说明](database/neo4j/README.txt)
+## 可以体验什么
 
-## 本地运行
+- 岗位库：按城市、技能和方向筛选岗位，查看薪资分布与招聘证据。
+- 能力图谱：探索岗位、技能之间的局部网络及来源。
+- 能力诊断：简历解析、人岗匹配、能力差距及学习路径。
+- 趋势分析：比较技能需求变化，查看预测情景与候选岗位信号。
+- 数据治理：数据集登记、版本记录、人工复核和质量评估。
 
-1. 安装上述依赖，准备本地 MySQL 和 Neo4j 实例。
-2. 参考 `backend/.env.example` 与 `frontend/.env.example`，分别创建 `.env.local`，填写本机数据库连接和登录配置。
-3. 在 `backend/` 中创建 Python 虚拟环境并安装 `requirements.txt`；在 `frontend/` 中执行 `pnpm install --frozen-lockfile`。
-4. 按 [使用说明与启动方法](docs/使用说明与启动方法.txt) 导入 MySQL 数据并执行迁移。脚本 `setup-local.ps1` 引用的 `backend/scripts/init_mysql.py` 在当前部署包中缺失，首次配置脚本需要补齐该文件后才能完整执行。
-5. 准备岗位图谱数据并启动 Neo4j。如使用原本地部署包，可将保留在本机的 `database/neo4j/neo4j.dump` 放入同一路径后，按恢复说明导入。
-6. 在项目根目录运行：
+## 先体验界面
 
-   ```powershell
-   .\scripts\start-local.ps1
-   ```
+需要 Node.js 20+ 和 pnpm。在项目根目录执行：
 
-默认前端地址：<http://127.0.0.1:5175/>；后端接口文档：<http://127.0.0.1:8010/docs>。
+```powershell
+cd frontend
+pnpm install --frozen-lockfile
+pnpm dev
+```
 
-GitHub 仓库不包含 Neo4j 数据库备份；仅克隆源码不会自动获得岗位图谱数据。原部署包中的 `README.txt` 和文档描述的是完整本地分享包，涉及备份文件的步骤需要自行准备数据。
+打开 <http://127.0.0.1:5175/>，在登录页点击“无需账号，直接体验”。可浏览首页、岗位库和趋势预测等预览页面，无需启动数据库。
 
-## 开发检查
+## 完整本地部署
 
-前端类型检查：
+需要 Python 3.12、MySQL 8、Neo4j 和上述前端环境。
+
+```powershell
+.\scripts\setup-local.ps1
+```
+
+脚本会安装依赖、交互生成配置、导入 MySQL 表结构与共享数据，通过 `backend/scripts/init_mysql.py` 创建应用账户、执行 Alembic 迁移并初始化登录账号。
+
+准备自己的 Neo4j 岗位图谱数据。若持有兼容的备份，可按 [恢复说明](database/neo4j/README.txt) 导入，再启动：
+
+```powershell
+.\scripts\start-local.ps1
+```
+
+前端：<http://127.0.0.1:5175/>；接口文档：<http://127.0.0.1:8010/docs>。详细步骤见 [使用说明](docs/使用说明与启动方法.txt)。
+
+## 工程实现
+
+| 层 | 实现 |
+| --- | --- |
+| 前端 | Vue 3、TypeScript、Pinia、Element Plus、ECharts、Vite |
+| 接口 | FastAPI、Pydantic，按角色区分个人端与管理端 |
+| 认证 | PBKDF2 密码摘要、签名令牌与有效期校验 |
+| 关系数据 | MySQL、SQLAlchemy、Alembic，保存报告与治理记录 |
+| 图谱 | Neo4j，表达岗位、能力及招聘证据关系 |
+| 部署 | PowerShell 配置、导入、启动和健康检查 |
+
+初始化支持重复执行，连接 URL 对密码特殊字符编码。空库迁移测试覆盖从基线到当前版本的完整迁移链。
+
+## 开发验证
 
 ```powershell
 cd frontend
 pnpm typecheck
+pnpm build
 ```
 
-后端测试位于 `backend/tests/`。运行前需安装测试依赖，并按 `.env.example` 配置环境；涉及数据库或正在运行的 API 的测试还需要相应服务。
+配置好 `backend/.env.local`，在 `backend/` 下运行不依赖在线业务服务的回归测试：
 
-## 相关文档
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests/test_mysql_setup.py tests/test_services.py -q
+```
 
-- [API 接口清单](docs/API接口清单.md)
-- [模块结构与整体替换指南](docs/模块结构与整体替换指南.md)
-- [前端产品与预测功能说明](docs/前端产品与预测功能说明.txt)
-- [数据与隐私说明](docs/数据与隐私说明.txt)
+其他测试涉及数据库或运行中的 API，需先启动对应服务。[验证范围与截图来源](docs/verification.md)。
 
-`.env.local`、本机上传文件、报告、日志、依赖目录和数据库备份均由 `.gitignore` 排除。公开仓库中只保留配置示例；运行时请自行设置数据库密码、登录密码和 `AUTH_SECRET`。
+## 代码导航
+
+| 路径 | 内容 |
+| --- | --- |
+| `frontend/src/` | 页面、组件、图表、状态及接口访问 |
+| `backend/app/` | 接口、认证、数据模型和业务服务 |
+| `backend/scripts/` | 数据库初始化与 API 冒烟检查 |
+| `backend/alembic/` | 版本化数据库迁移 |
+| `backend/tests/` | 服务与初始化回归测试 |
+| `database/mysql/` | 表结构及脱敏共享数据 |
+| `scripts/` | 本地配置与运行脚本 |
+
+## 数据与后续工作
+
+仓库保留配置示例、表结构和脱敏共享数据。Neo4j 数据需自备；本机密码、简历、报告、日志和备份不进入 Git。
+
+后续计划：补充可重复生成的图谱示例数据、容器部署，以及预测结果的离线评估。
+
+[API 清单](docs/API接口清单.md) · [模块说明](docs/模块结构与整体替换指南.md) · [数据边界](docs/数据与隐私说明.txt)
